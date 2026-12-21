@@ -1,6 +1,4 @@
 
-name: Automate Run
-
 on: [push]
 
 jobs:
