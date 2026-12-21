@@ -2,6 +2,7 @@ name: Auto FFMania
 
 on:
   workflow_dispatch:
+
   schedule:
     - cron: '0 1 * * *'
 
@@ -49,7 +50,6 @@ jobs:
               });
             }
 
-            // Chờ kiểm tra Cloudflare (nếu có)
             await page.waitForTimeout(8000);
 
             // Bấm nút Get
