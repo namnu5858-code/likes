@@ -1,8 +1,8 @@
 const { chromium } = require('playwright');
 
 (async () => {
-  const targetUrl = process.env.TARGET_URL || 'https://example.com';
-  const regionValue = process.env.REGION_VALUE || 'Vietnam';
+  const targetUrl = 'https://www.freefiremania.com.br/free-fire-likes-generator.html';
+  const regionValue = 'VN';
   const userIds = [
     '4580566200',
   ];
@@ -15,20 +15,26 @@ const { chromium } = require('playwright');
       const page = await context.newPage();
 
       try {
-        await page.goto(targetUrl, { waitUntil: 'networkidle', timeout: 30000 });
+        await page.goto(targetUrl, { waitUntil: 'networkidle', timeout: 60000 });
 
-        await page.fill('input[name="user_id"], input[name="id"], input[type="text"]', userId);
+        const idInput = page.locator('input[placeholder*="ID" i], input[name*="id" i], input[name*="uid" i], input[type="text"], input[type="number"]').first();
+        await idInput.waitFor({ state: 'visible', timeout: 15000 });
+        await idInput.fill(userId);
 
-        const select = page.locator('select[name="region"], select').first();
+        const select = page.locator('select').first();
         if (await select.isVisible()) {
-          await select.selectOption({ label: regionValue });
+          try {
+            await select.selectOption(regionValue);
+          } catch {
+            await select.selectOption({ label: 'VN - Vietnam' });
+          }
         }
 
-        const submitBtn = page.getByRole('button', { name: /submit|send|continue/i }).first();
+        const submitBtn = page.getByRole('button', { name: /get likes|submit|send/i }).first();
         await submitBtn.waitFor({ state: 'visible', timeout: 15000 });
         await submitBtn.click();
 
-        await page.waitForTimeout(3000);
+        await page.waitForTimeout(5000);
         console.log(`Completed for ID: ${userId}`);
       } catch (err) {
         console.error(`Failed for ID ${userId}:`, err.message);
