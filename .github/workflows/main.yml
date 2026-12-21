@@ -1,22 +1,64 @@
-name: Automate Run
+name: Auto FFMania
 
-on: [push]
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 1 * * *'
 
 jobs:
-
   run-script:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v3
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v3
+      - name: Cài đặt Node.js
+        uses: actions/setup-node@v4
         with:
-          node-version: '18'
+          node-version: '20'
 
-      - name: Install Playwright
-        run: npx playwright install-deps && npm install playwright
+      - name: Cài đặt Playwright và Chromium
+        run: |
+          npm init -y
+          npm install playwright
+          npx playwright install chromium
+          npx playwright install-deps chromium
 
-      - name: Run script
-        run: node automate.js
+      - name: Tạo file script.js
+        run: |
+          cat << 'EOF' > script.js
+          const { chromium } = require('playwright');
+
+          (async () => {
+            const browser = await chromium.launch({ headless: true });
+            const page = await browser.newPage();
+
+            await page.goto('https://www.freefiremania.com.br/en/', { waitUntil: 'domcontentloaded', timeout: 60000 });
+            await page.waitForTimeout(5000);
+
+            // Điền ID
+            const idInput = page.locator('input[type="text"], input[type="number"], input[name*="id" i], input[placeholder*="ID" i]').first();
+            await idInput.waitFor({ state: 'visible', timeout: 30000 });
+            await idInput.fill('458056200');
+
+            // Chọn vùng Vietnam
+            const select = page.locator('select').first();
+            if (await select.count() > 0) {
+              await select.selectOption({ label: 'Vietnam' }).catch(async () => {
+                await select.selectOption('VN').catch(() => {});
+              });
+            }
+
+            // Chờ kiểm tra Cloudflare (nếu có)
+            await page.waitForTimeout(8000);
+
+            // Bấm nút Get
+            const getBtn = page.locator('button:has-text("Get"), input[type="submit"], button[type="submit"]').first();
+            await getBtn.click({ timeout: 15000 });
+
+            await page.waitForTimeout(5000);
+            console.log('Hoàn tất thao tác!');
+
+            await browser.close();
+          })();
+          EOF
+
+      - name: Chạy script
+        run: node script.js
