@@ -1,49 +1,22 @@
-const { chromium } = require('playwright');
 
-(async () => {
-  const targetUrl = 'https://www.freefiremania.com.br/free-fire-likes-generator.html';
-  const regionValue = 'VN';
-  const userIds = [
-    '4580566200',
-  ];
+name: Automate Run
 
-  const browser = await chromium.launch({ headless: true });
+on: [push]
 
-  try {
-    for (const userId of userIds) {
-      const context = await browser.newContext();
-      const page = await context.newPage();
+jobs:
+  run-script:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
 
-      try {
-        await page.goto(targetUrl, { waitUntil: 'networkidle', timeout: 60000 });
+      - name: Setup Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '18'
 
-        const idInput = page.locator('input[placeholder*="ID" i], input[name*="id" i], input[name*="uid" i], input[type="text"], input[type="number"]').first();
-        await idInput.waitFor({ state: 'visible', timeout: 15000 });
-        await idInput.fill(userId);
+      - name: Install Playwright
+        run: npx playwright install-deps && npm install playwright
 
-        const select = page.locator('select').first();
-        if (await select.isVisible()) {
-          try {
-            await select.selectOption(regionValue);
-          } catch {
-            await select.selectOption({ label: 'VN - Vietnam' });
-          }
-        }
-
-        const submitBtn = page.getByRole('button', { name: /get likes|submit|send/i }).first();
-        await submitBtn.waitFor({ state: 'visible', timeout: 15000 });
-        await submitBtn.click();
-
-        await page.waitForTimeout(5000);
-        console.log(`Completed for ID: ${userId}`);
-      } catch (err) {
-        console.error(`Failed for ID ${userId}:`, err.message);
-        process.exitCode = 1;
-      } finally {
-        await context.close();
-      }
-    }
-  } finally {
-    await browser.close();
-  }
-})();
+      - name: Run script
+        run: node automate.js
