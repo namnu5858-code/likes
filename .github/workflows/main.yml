@@ -1,0 +1,43 @@
+const { chromium } = require('playwright');
+
+(async () => {
+  const targetUrl = process.env.TARGET_URL || 'https://example.com';
+  const regionValue = process.env.REGION_VALUE || 'Vietnam';
+  const userIds = [
+    '4580566200',
+  ];
+
+  const browser = await chromium.launch({ headless: true });
+
+  try {
+    for (const userId of userIds) {
+      const context = await browser.newContext();
+      const page = await context.newPage();
+
+      try {
+        await page.goto(targetUrl, { waitUntil: 'networkidle', timeout: 30000 });
+
+        await page.fill('input[name="user_id"], input[name="id"], input[type="text"]', userId);
+
+        const select = page.locator('select[name="region"], select').first();
+        if (await select.isVisible()) {
+          await select.selectOption({ label: regionValue });
+        }
+
+        const submitBtn = page.getByRole('button', { name: /submit|send|continue/i }).first();
+        await submitBtn.waitFor({ state: 'visible', timeout: 15000 });
+        await submitBtn.click();
+
+        await page.waitForTimeout(3000);
+        console.log(`Completed for ID: ${userId}`);
+      } catch (err) {
+        console.error(`Failed for ID ${userId}:`, err.message);
+        process.exitCode = 1;
+      } finally {
+        await context.close();
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+})();
